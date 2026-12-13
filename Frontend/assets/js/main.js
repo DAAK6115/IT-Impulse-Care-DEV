@@ -74,6 +74,87 @@
     return () => (buttons.find((b) => b.classList.contains("is-selected")) || current).dataset.value;
   }
 
+  const esc = (s) =>
+    String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+  const formatDate = (value, opts = { day: "numeric", month: "long", year: "numeric" }) => {
+    const d = value instanceof Date ? value : new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+    return isNaN(d) ? "" : d.toLocaleDateString("fr-FR", opts);
+  };
+
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  /* Bouton désactivé pendant un envoi */
+  function setBusy(btn, busy, label = "Envoi en cours…") {
+    if (!btn) return;
+    if (busy) {
+      btn.dataset.idle = btn.innerHTML;
+      btn.disabled = true;
+      btn.setAttribute("aria-busy", "true");
+      btn.textContent = label;
+    } else {
+      btn.disabled = false;
+      btn.removeAttribute("aria-busy");
+      if (btn.dataset.idle) btn.innerHTML = btn.dataset.idle;
+    }
+  }
+
+  /* ---------- API du backend (Django, /api/v1/) ----------
+     Par défaut : même adresse que le site (le backend sert le dossier Frontend/).
+     Page ouverte depuis un autre serveur local (Live Server…) : backend de dev sur le port 8000.
+     Pour un autre backend : <script>window.OUICARE_API_BASE = "https://…/api/v1"</script> avant main.js. */
+  const API_BASE = (() => {
+    if (window.OUICARE_API_BASE) return String(window.OUICARE_API_BASE).replace(/\/+$/, "");
+    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    if (location.protocol === "file:" || (local && location.port !== "8000")) return "http://localhost:8000/api/v1";
+    return "/api/v1";
+  })();
+
+  /* Premier message lisible d'une réponse d'erreur DRF ({"champ": ["…"]}, {"detail": "…"}…) */
+  function apiMessage(data) {
+    if (data == null) return "Une erreur est survenue. Réessayez.";
+    if (typeof data === "string") return data;
+    if (Array.isArray(data)) return apiMessage(data[0]);
+    if (data.detail) return String(data.detail);
+    const key = Object.keys(data)[0];
+    return key ? apiMessage(data[key]) : "Une erreur est survenue. Réessayez.";
+  }
+
+  class ApiError extends Error {
+    constructor(status, data) {
+      super(apiMessage(data));
+      this.status = status;
+      this.data = data && typeof data === "object" ? data : {};
+    }
+  }
+
+  async function api(path, { method = "GET", body, timeout = 20000 } = {}) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    let res;
+    try {
+      res = await fetch(API_BASE + path, {
+        method,
+        headers: body ? { Accept: "application/json", "Content-Type": "application/json" } : { Accept: "application/json" },
+        body: body ? JSON.stringify(body) : undefined,
+        signal: ctrl.signal,
+      });
+    } catch (_) {
+      throw new ApiError(0, { detail: "Le serveur OuiCare est injoignable. Vérifiez votre connexion et réessayez." });
+    } finally {
+      clearTimeout(timer);
+    }
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, data || { detail: `Erreur ${res.status}. Réessayez dans un instant.` });
+    return data;
+  }
+
+  /* Dernier don (référence + jeton d'accès) : permet de revenir sur la page Merci */
+  const LAST_KEY = "ouicare:derniere-contribution";
+  const remember = (v) => { try { sessionStorage.setItem(LAST_KEY, JSON.stringify(v)); } catch (_) { /* stockage bloqué */ } };
+  const recall = () => { try { return JSON.parse(sessionStorage.getItem(LAST_KEY) || "null"); } catch (_) { return null; } };
+  const thanksUrl = (reference, token) => `merci.html?${new URLSearchParams({ reference, token })}`;
+
   /* ---------- En-tête, icônes et formes communes ---------- */
   function renderChrome() {
     const header = $(".site-header");
@@ -121,6 +202,20 @@
   }
 
   /* ---------- Page : Contribuer ---------- */
+  const DONOR_TYPES = { particulier: "individual", business: "business", association: "association", anonyme: "anonymous" };
+  /* Champ du formulaire correspondant à chaque champ de l'API (pour surligner les erreurs) */
+  const FIELD_INPUTS = {
+    first_name: "#prenom", last_name: "#nom", organization_name: "#org-name", email: "#email",
+    phone: "#phone", material_description: "#material", amount: "#custom-amount-input",
+  };
+
+  function markApiErrors(err, map) {
+    Object.keys(err.data || {}).forEach((key) => {
+      const el = map[key] && $(map[key]);
+      if (el && el.offsetParent !== null) el.classList.add("is-invalid");
+    });
+  }
+
   function initContribuer() {
     const form = $("#contribute-form");
     if (!form) return;
@@ -132,6 +227,42 @@
     const customWrap = $("#custom-amount");
     const customInput = $("#custom-amount-input");
     const infoText = $("#amount-info");
+    const submitBtn = $("#submit-btn");
+    const campaignGroup = $("#campaign-group");
+
+    /* Initiative soutenue : liste des campagnes ouvertes, présélection via ?campagne=slug */
+    const selectCampaign = (slug) => {
+      const buttons = $$("[data-value]", campaignGroup);
+      if (slug && buttons.some((b) => b.dataset.value === slug)) {
+        buttons.forEach((b) => b.classList.toggle("is-selected", b.dataset.value === slug));
+      } else if (buttons.length && !buttons.some((b) => b.classList.contains("is-selected"))) {
+        buttons[0].classList.add("is-selected");
+      }
+      return singleSelect(campaignGroup);
+    };
+    let getCampaign = selectCampaign(new URLSearchParams(location.search).get("campagne"));
+
+    api("/campaigns/")
+      .then((data) => {
+        const open = (data.results || []).filter((c) => c.is_open);
+        if (!open.length) {
+          campaignGroup.innerHTML = '<p class="empty-state">Aucune collecte n\'est ouverte pour le moment. Revenez bientôt&nbsp;!</p>';
+          getCampaign = () => "";
+          submitBtn.disabled = true;
+          return;
+        }
+        const previous = getCampaign();
+        campaignGroup.innerHTML = open
+          .map(
+            (c) => `<button type="button" class="choice campaign-choice" data-value="${esc(c.slug)}">
+                <strong>${esc(c.title)}</strong>
+                <small>${esc(c.location)} · ${Math.min(100, Math.round(c.progress_percent || 0))} % de l'objectif</small>
+              </button>`
+          )
+          .join("");
+        getCampaign = selectCampaign(new URLSearchParams(location.search).get("campagne") || previous);
+      })
+      .catch((err) => toast(err.message));
 
     const getProfile = singleSelect($("#profile-group"), (value) => {
       nameRow.classList.toggle("is-hidden", value !== "particulier");
@@ -166,106 +297,256 @@
       return v === "autre" ? parseInt(customInput.value, 10) || 0 : parseInt(v, 10);
     }
 
-    customInput.addEventListener("input", () => {
-      customInput.classList.remove("is-invalid");
-      updateInfo();
-    });
+    customInput.addEventListener("input", updateInfo);
+    form.addEventListener("input", (e) => e.target.classList && e.target.classList.remove("is-invalid"));
 
-    form.addEventListener("submit", (e) => {
+    const fail = (selector, message) => {
+      const el = $(selector);
+      el.classList.add("is-invalid");
+      el.focus();
+      toast(message);
+    };
+
+    form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const type = getType();
+      $$(".is-invalid", form).forEach((el) => el.classList.remove("is-invalid"));
+
+      const financial = getType() === "financier";
+      const profile = getProfile();
       const amount = currentAmount();
       const email = $("#email").value.trim();
+      const phone = $("#phone").value.trim();
+      const prenom = $("#prenom").value.trim();
+      const nom = $("#nom").value.trim();
+      const org = $("#org-name").value.trim();
+      const material = $("#material").value.trim();
+      const campaign = getCampaign();
 
-      if (type === "financier" && amount < 100) {
-        customInput.classList.add("is-invalid");
-        customInput.focus();
-        toast("Indiquez un montant d'au moins 100 FCFA");
-        return;
-      }
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        $("#email").classList.add("is-invalid");
-        $("#email").focus();
-        toast("L'adresse email semble incorrecte");
-        return;
-      }
+      if (!campaign) return toast("Choisissez l'initiative que vous souhaitez soutenir");
+      if (profile === "particulier" && !prenom) return fail("#prenom", "Indiquez votre prénom (ou choisissez « Anonyme »)");
+      if ((profile === "business" || profile === "association") && !org)
+        return fail("#org-name", profile === "business" ? "Indiquez le nom de l'entreprise" : "Indiquez le nom de l'association");
+      if (email && !EMAIL_RE.test(email)) return fail("#email", "L'adresse email semble incorrecte");
+      if (financial && amount < 100) return fail("#custom-amount-input", "Indiquez un montant d'au moins 100 FCFA");
+      if (!financial && !material) return fail("#material", "Décrivez votre don matériel ou votre service");
+      if (!financial && !email && !phone) return fail("#phone", "Indiquez un email ou un téléphone pour organiser la remise du don");
 
-      const profile = getProfile();
-      const params = new URLSearchParams({ type });
-      if (type === "financier") params.set("montant", amount);
-      if (profile === "particulier") {
-        const prenom = $("#prenom").value.trim();
-        const nom = $("#nom").value.trim();
-        if (prenom || nom) params.set("nom", [prenom, nom ? nom[0].toUpperCase() + "." : ""].join(" ").trim());
-      } else if (profile !== "anonyme") {
-        const org = $("#org-name").value.trim();
-        if (org) params.set("nom", org);
+      const body = { campaign, donor_type: DONOR_TYPES[profile], kind: financial ? "financial" : "material" };
+      if (profile === "particulier") Object.assign(body, { first_name: prenom, last_name: nom });
+      if (profile === "business" || profile === "association") body.organization_name = org;
+      if (email) body.email = email;
+      if (financial) body.amount = amount;
+      else Object.assign(body, { material_description: material, ...(phone ? { phone } : {}) });
+
+      setBusy(submitBtn, true, financial ? "Redirection vers le paiement…" : "Envoi en cours…");
+      try {
+        const res = await api("/contributions/", { method: "POST", body });
+        remember({ reference: res.reference, token: res.access_token });
+        // Don financier : page de paiement (SasPay ou simulateur) ; don matériel : directement la page Merci
+        window.location.href =
+          res.payment && res.payment.checkout_url ? res.payment.checkout_url : thanksUrl(res.reference, res.access_token);
+      } catch (err) {
+        setBusy(submitBtn, false);
+        markApiErrors(err, FIELD_INPUTS);
+        toast(err.message);
       }
-      window.location.href = `merci.html?${params.toString()}`;
     });
 
-    $("#email").addEventListener("input", (e) => e.target.classList.remove("is-invalid"));
     updateInfo();
   }
 
-  /* Compteurs animés de la colonne latérale */
+  /* Compteurs de la colonne latérale : montants réellement confirmés (API /stats/) */
   function initProgress() {
     const card = $(".progress-card");
     if (!card) return;
-    const raised = Number(card.dataset.raised);
-    const goal = Number(card.dataset.goal);
-    const pct = Math.round((raised / goal) * 100);
-
-    $("#raised").innerHTML = `${formatFCFA(raised)}<br>FCFA`;
-    $("#goal").textContent = `sur ${formatFCFA(goal)} FCFA`;
-    $("#pct").textContent = `${pct} %`;
 
     const ring = $("#donut-ring");
     const C = 2 * Math.PI * 40;
     ring.style.strokeDasharray = C;
     ring.style.strokeDashoffset = C;
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => {
-        ring.style.transition = "stroke-dashoffset 1.2s ease";
-        ring.style.strokeDashoffset = C * (1 - pct / 100);
-        $("#bar-fill").style.width = pct + "%";
+
+    api("/stats/")
+      .then((s) => {
+        const raised = s.total_collected || 0;
+        const goal = s.total_goal || 0;
+        const pct = goal > 0 ? Math.min(100, Math.round((raised / goal) * 100)) : 0;
+
+        $("#raised").innerHTML = `${formatFCFA(raised)}<br>FCFA`;
+        $("#goal").textContent = goal ? `sur ${formatFCFA(goal)} FCFA` : "Objectif bientôt annoncé";
+        $("#pct").textContent = `${pct} %`;
+        $("#progress-bar").setAttribute("aria-valuenow", pct);
+        $("#stat-contributors").textContent = formatFCFA(s.contributors_count || 0);
+        $("#stat-nominations").textContent = formatFCFA(s.nominations_count || 0);
+
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            ring.style.transition = "stroke-dashoffset 1.2s ease";
+            ring.style.strokeDashoffset = C * (1 - pct / 100);
+            $("#bar-fill").style.width = pct + "%";
+          })
+        );
       })
-    );
+      .catch(() => {
+        $("#raised").innerHTML = "–<br>FCFA";
+        $("#goal").textContent = "Compteur indisponible pour le moment";
+      });
   }
 
-  /* ---------- Page : Merci ---------- */
+  /* ---------- Page : Merci (retour après paiement) ---------- */
   function initMerci() {
     const card = $("#thanks-card");
     if (!card) return;
 
     const q = new URLSearchParams(location.search);
-    const type = q.get("type") || "financier";
-    const amount = parseInt(q.get("montant"), 10) || 2500;
-    const givenName = (q.get("nom") || "Aminata K.").slice(0, 40);
-    const today = new Date().toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+    let reference = q.get("reference");
+    let token = q.get("token");
+    if (!reference || !token) {
+      const last = recall();
+      if (last) ({ reference, token } = last);
+    }
 
-    const giftText =
-      type === "financier"
-        ? `a offert ${formatFCFA(amount)} FCFA pour soutenir les initiatives solidaires en Côte d'Ivoire.`
-        : "a fait un don matériel pour soutenir les initiatives solidaires en Côte d'Ivoire.";
+    const badge = $("#status-badge");
+    const title = $("#thanks-title");
+    const lead = $("#thanks-amount");
+    const next = $("#thanks-next");
+    const banner = $("#milestone-banner");
+    const show = (selector, visible) => $(selector).classList.toggle("is-hidden", !visible);
+    const setBadge = (text, icon) => (badge.innerHTML = esc(text) + (icon ? " " + ICONS[icon] : ""));
 
-    $("#thanks-amount").textContent =
-      type === "financier" ? `Votre don de ${formatFCFA(amount)} FCFA a bien été reçu.` : "Votre don matériel a bien été enregistré.";
-    $("#card-what").textContent = giftText;
-    $("#card-date").textContent = today;
-
+    let info = null; // dernier statut renvoyé par l'API
     let mode = "nom";
-    const displayName = () => (mode === "anonyme" ? "Un cœur généreux" : givenName);
-    const render = () => ($("#card-who").textContent = displayName());
+
+    const generic = "pour soutenir les initiatives solidaires en Côte d'Ivoire.";
+    const displayName = () => (mode === "anonyme" || !info || !info.display_name ? "Un cœur généreux" : info.display_name);
+    const giftText = () =>
+      info && info.kind === "financial" ? `a offert ${formatFCFA(info.amount)} FCFA ${generic}` : `a fait un don matériel ${generic}`;
+    const cardDate = () => formatDate(info && info.confirmed_at ? info.confirmed_at : new Date());
+    const renderCard = () => {
+      $("#card-who").textContent = displayName();
+      $("#card-what").textContent = giftText();
+      $("#card-date").textContent = cardDate();
+    };
+
     singleSelect($("#name-toggle"), (v) => {
       mode = v;
-      render();
+      renderCard();
     });
-    render();
+
+    /* La carte n'apparaît que pour un don confirmé ou une proposition de don matériel enregistrée */
+    function showOnly(...ids) {
+      ["#pending-actions", "#failed-actions", "#card-tools"].forEach((id) => show(id, ids.includes(id)));
+      show(".thanks-card-wrap", ids.includes("#card-tools"));
+    }
+
+    function renderEmpty(message) {
+      setBadge("Aucun don à afficher");
+      title.textContent = "Faites votre geste !";
+      lead.textContent = message;
+      next.textContent = "";
+      showOnly("#pending-actions");
+      const link = $("#checkout-link");
+      link.href = "contribuer.html";
+      link.innerHTML = `Je contribue ${ICONS.arrow}`;
+      show("#refresh-status", false);
+    }
+
+    function render() {
+      const campaign = info.campaign ? ` pour « ${info.campaign.title} »` : "";
+      const amount = `${formatFCFA(info.amount)} FCFA`;
+      renderCard();
+      show("#milestone-banner", false);
+
+      if (info.status === "confirmed") {
+        setBadge("Don reçu", "check");
+        title.textContent = "Merci pour votre geste !";
+        lead.textContent =
+          info.kind === "financial" ? `Votre don de ${amount}${campaign} a bien été reçu.` : `Votre don matériel${campaign} a bien été reçu.`;
+        next.textContent = "Voici votre carte de remerciement. Téléchargez-la et partagez-la pour donner envie à d'autres de contribuer.";
+        showOnly("#card-tools");
+        show("#download-pdf", true);
+        show("#copy-note", true);
+        const unlocked = info.unlocked_milestones || [];
+        if (unlocked.length) {
+          banner.textContent =
+            `Grâce à vous, ${unlocked.length > 1 ? "les paliers" : "le palier"} ` +
+            unlocked.map((m) => `« ${m.title} »`).join(", ") +
+            ` ${unlocked.length > 1 ? "sont débloqués" : "est débloqué"} !`;
+          show("#milestone-banner", true);
+        }
+      } else if (info.status === "pending" && info.kind === "material") {
+        setBadge("Proposition reçue", "check");
+        title.textContent = "Merci pour votre geste !";
+        lead.textContent = `Votre proposition de don matériel${campaign} est bien enregistrée.`;
+        next.textContent = "Notre équipe vous contacte très vite pour organiser la remise. En attendant, voici votre carte de remerciement.";
+        showOnly("#card-tools");
+        show("#download-pdf", false); // l'attestation PDF est délivrée une fois le don reçu par l'équipe
+        show("#copy-note", false);
+      } else if (info.status === "pending") {
+        setBadge("Paiement en attente");
+        title.textContent = "Presque fini !";
+        lead.textContent = `Votre don de ${amount}${campaign} attend la confirmation du paiement.`;
+        next.textContent = "Cette page se met à jour automatiquement dès que le paiement est validé.";
+        showOnly("#pending-actions");
+        const link = $("#checkout-link");
+        show("#checkout-link", Boolean(info.checkout_url));
+        if (info.checkout_url) link.href = info.checkout_url;
+        show("#refresh-status", true);
+      } else {
+        setBadge("Paiement non abouti");
+        title.textContent = "Paiement non abouti.";
+        lead.textContent = `Votre don de ${amount}${campaign} n'a pas pu être finalisé.`;
+        next.textContent = "Aucun montant n'est comptabilisé tant que le paiement n'est pas confirmé. Vous pouvez réessayer.";
+        showOnly("#failed-actions");
+        show("#retry-payment", info.status === "failed");
+      }
+    }
+
+    if (!reference || !token) {
+      renderEmpty("Nous n'avons pas trouvé de don récent sur cet appareil.");
+      return;
+    }
+
+    const query = `?token=${encodeURIComponent(token)}`;
+    const base = `/contributions/${encodeURIComponent(reference)}`;
+    let polls = 0;
+    let timer;
+
+    async function refresh() {
+      clearTimeout(timer);
+      try {
+        info = await api(`${base}/status/${query}`);
+      } catch (err) {
+        if (err.status === 404) return renderEmpty("Ce don est introuvable. Le lien est peut-être incomplet.");
+        toast(err.message);
+        if (polls++ < 60) timer = setTimeout(refresh, 5000);
+        return;
+      }
+      remember({ reference, token });
+      render();
+      // Paiement en attente : on revérifie toutes les 3 s (pendant 3 minutes au plus)
+      if (info.status === "pending" && info.kind === "financial" && polls++ < 60) timer = setTimeout(refresh, 3000);
+    }
+
+    $("#refresh-status").addEventListener("click", () => {
+      polls = 0;
+      refresh();
+    });
+
+    $("#retry-payment").addEventListener("click", async (e) => {
+      const btn = e.currentTarget;
+      setBusy(btn, true, "Redirection vers le paiement…");
+      try {
+        const res = await api(`${base}/pay/${query}`, { method: "POST" });
+        window.location.href = res.payment.checkout_url;
+      } catch (err) {
+        setBusy(btn, false);
+        toast(err.message);
+      }
+    });
 
     $("#download-png").addEventListener("click", async () => {
       try {
-        const blob = await drawCard({ name: displayName(), text: giftText, date: today });
+        const blob = await drawCard({ name: displayName(), text: giftText(), date: cardDate() });
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
@@ -281,18 +562,21 @@
       }
     });
 
-    $("#download-pdf").addEventListener("click", () => window.print());
+    /* Carte PDF officielle générée par le backend */
+    $("#download-pdf").addEventListener("click", () => {
+      window.location.href = `${API_BASE}${base}/card/${query}&show_name=${mode === "nom" ? "true" : "false"}`;
+    });
 
     $("#share").addEventListener("click", async () => {
       const shareData = {
         title: "OuiCare — Chaque geste compte",
-        text: `${displayName()} ${giftText} Et vous ?`,
-        url: new URL("index.html", location.href).href,
+        text: `${displayName()} ${giftText()} Et vous ?`,
+        url: new URL("contribuer.html", location.href).href,
       };
       try {
         if (navigator.share) {
           try {
-            const blob = await drawCard({ name: displayName(), text: giftText, date: today });
+            const blob = await drawCard({ name: displayName(), text: giftText(), date: cardDate() });
             const file = new File([blob], "carte-ouicare.png", { type: "image/png" });
             if (navigator.canShare && navigator.canShare({ files: [file] })) shareData.files = [file];
           } catch (_) { /* partage sans image */ }
@@ -303,6 +587,43 @@
         }
       } catch (err) {
         if (err && err.name !== "AbortError") toast("Le partage n'est pas disponible");
+      }
+    });
+
+    refresh();
+  }
+
+  /* ---------- Page : Contact ---------- */
+  function initContact() {
+    const form = $("#contact-form");
+    if (!form) return;
+    const btn = $("#contact-submit");
+    form.addEventListener("input", (e) => e.target.classList && e.target.classList.remove("is-invalid"));
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = $("#c-name").value.trim();
+      const email = $("#c-email").value.trim();
+      const message = $("#c-msg").value.trim();
+      const fail = (selector, text) => {
+        $(selector).classList.add("is-invalid");
+        $(selector).focus();
+        toast(text);
+      };
+      if (!name) return fail("#c-name", "Indiquez votre nom");
+      if (!EMAIL_RE.test(email)) return fail("#c-email", "Indiquez une adresse email valide pour que l'on puisse vous répondre");
+      if (!message) return fail("#c-msg", "Écrivez votre message");
+
+      setBusy(btn, true);
+      try {
+        await api("/contact/", { method: "POST", body: { name, email, message } });
+        form.reset();
+        toast("Merci ! Votre message a bien été envoyé à l'équipe OuiCare.");
+      } catch (err) {
+        markApiErrors(err, { name: "#c-name", email: "#c-email", message: "#c-msg" });
+        toast(err.message);
+      } finally {
+        setBusy(btn, false);
       }
     });
   }
@@ -406,9 +727,12 @@
     return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error("toBlob"))), "image/png"));
   }
 
-  /* ---------- Page : Nos initiatives ---------- */
+  /* ---------- Page : Nos initiatives ----------
+     Les campagnes viennent de l'API (/campaigns/). Cette liste locale complète leurs données
+     (photo, rubriques secondaires) et sert de secours si le serveur est injoignable. */
   const INITIATIVES = [
     {
+      slug: "noel-des-demunis-sakassou",
       title: "Noël des Démunis",
       tag: "Solidarité communautaire",
       cats: ["solidarite", "enfance"],
@@ -419,6 +743,7 @@
       alt: "Un groupe d'enfants qui sourient",
     },
     {
+      slug: "reussite-scolaire-touzoubo",
       title: "Soutenir la réussite scolaire des élèves de Touzoubo",
       tag: "Éducation",
       cats: ["education", "enfance", "developpement"],
@@ -430,31 +755,75 @@
     },
   ];
 
+  const CAUSE_IMAGES = {
+    education: "assets/img/causes/education.jpg",
+    sante: "assets/img/causes/sante.jpg",
+    enfance: "assets/img/causes/enfance.jpg",
+    solidarite: "assets/img/causes/solidarite.jpg",
+    developpement: "assets/img/causes/developpement.jpg",
+  };
+
+  /* Campagne de l'API -> carte d'initiative */
+  function fromCampaign(c) {
+    const local = INITIATIVES.find((i) => i.slug === c.slug) || {};
+    const cat = c.category === "developpement_local" ? "developpement" : c.category;
+    return {
+      slug: c.slug,
+      title: c.title,
+      tag: local.tag || c.category_label,
+      cats: Array.from(new Set([cat, ...(local.cats || [])])),
+      place: c.location,
+      date: c.event_date ? formatDate(c.event_date, { day: "numeric", month: "short", year: "numeric" }) : local.date || "",
+      text: c.summary || local.text || "",
+      img: c.cover_image || local.img || CAUSE_IMAGES[cat] || "assets/img/hero-enfant.jpg",
+      alt: local.alt || c.title,
+      open: c.is_open,
+      collected: c.collected_amount,
+      goal: c.goal_amount,
+      pct: Math.min(100, Math.round(c.progress_percent || 0)),
+    };
+  }
+
   function initInitiatives() {
     const grid = $("#initiative-grid");
     if (!grid) return;
 
+    let items = INITIATIVES.map((i) => ({ ...i, open: true }));
+
+    const progress = (it) =>
+      it.goal
+        ? `<div class="initiative-progress">
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${it.pct}" aria-label="Collecte : ${it.pct} %"><span style="width:${it.pct}%"></span></div>
+            <small><strong>${formatFCFA(it.collected)} FCFA</strong> collectés sur ${formatFCFA(it.goal)} FCFA</small>
+          </div>`
+        : "";
+
     const card = (it) => `
       <article class="initiative">
         <div class="initiative-media">
-          <img src="${it.img}" alt="${it.alt}" loading="lazy">
-          <span class="tag">${it.tag}</span>
+          <img src="${esc(it.img)}" alt="${esc(it.alt)}" loading="lazy">
+          <span class="tag">${esc(it.tag)}</span>
         </div>
         <div class="initiative-body">
           <div>
-            <h3>${it.title}</h3>
+            <h3>${esc(it.title)}</h3>
             <div class="meta">
-              <span>${ICONS.pin}${it.place}</span>
-              ${it.date ? `<span>${ICONS.calendar}${it.date}</span>` : ""}
+              <span>${ICONS.pin}${esc(it.place)}</span>
+              ${it.date ? `<span>${ICONS.calendar}${esc(it.date)}</span>` : ""}
             </div>
-            <p>${it.text}</p>
+            <p>${esc(it.text)}</p>
+            ${progress(it)}
           </div>
-          <a class="round-arrow" href="contribuer.html" aria-label="Soutenir : ${it.title}">${ICONS.arrow}</a>
+          ${
+            it.open
+              ? `<a class="round-arrow" href="contribuer.html?campagne=${encodeURIComponent(it.slug)}" aria-label="Soutenir : ${esc(it.title)}">${ICONS.arrow}</a>`
+              : ""
+          }
         </div>
       </article>`;
 
     const render = (filter) => {
-      const list = filter === "toutes" ? INITIATIVES : INITIATIVES.filter((i) => i.cats.includes(filter));
+      const list = filter === "toutes" ? items : items.filter((i) => i.cats.includes(filter));
       grid.innerHTML = list.length
         ? list.map(card).join("")
         : '<p class="empty-state">Aucune initiative dans cette catégorie pour le moment. Revenez bientôt !</p>';
@@ -462,8 +831,15 @@
       $$(".cause").forEach((c) => c.classList.toggle("is-hidden", filter !== "toutes" && c.dataset.cat !== filter));
     };
 
-    singleSelect($("#filters"), render);
+    const getFilter = singleSelect($("#filters"), render);
     render("toutes");
+
+    api("/campaigns/")
+      .then((data) => {
+        items = (data.results || []).map(fromCampaign);
+        render(getFilter());
+      })
+      .catch(() => { /* serveur injoignable : on garde la liste locale */ });
   }
 
   /* ---------- "Nominer un proche" : partage d'une invitation ---------- */
@@ -496,4 +872,5 @@
   initProgress();
   initMerci();
   initInitiatives();
+  initContact();
 })();

@@ -445,7 +445,7 @@ button { cursor: pointer; }
   background: #fff;
   box-shadow: 0 0 0 4px rgba(15, 145, 64, 0.12);
 }
-.input.is-invalid { border-color: var(--red); box-shadow: 0 0 0 4px rgba(224, 67, 77, 0.12); }
+.input.is-invalid, .textarea.is-invalid { border-color: var(--red); box-shadow: 0 0 0 4px rgba(224, 67, 77, 0.12); }
 
 .custom-amount { margin-top: 14px; position: relative; }
 .custom-amount .suffix {
@@ -481,6 +481,14 @@ button { cursor: pointer; }
 .after-note svg { display: block; width: 26px; height: 26px; margin: 0 auto 12px; color: var(--orange); }
 
 .is-hidden { display: none !important; }
+
+/* Choix de l'initiative soutenue (formulaire) */
+.choice.campaign-choice { flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 76px; text-align: left; }
+.campaign-choice strong { font-size: 16px; font-weight: 700; line-height: 1.25; }
+.campaign-choice small { color: var(--muted); font-size: 13.5px; }
+
+/* Bouton en cours d'envoi */
+.btn[disabled], .btn[aria-busy="true"] { opacity: 0.65; cursor: progress; pointer-events: none; }
 
 /* Colonne latérale */
 .side-col { display: flex; flex-direction: column; gap: 24px; }
@@ -593,6 +601,17 @@ button { cursor: pointer; }
 .thanks-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 28px; max-width: 520px; }
 .thanks-actions .btn { min-height: 58px; }
 .copy-note { margin: 22px 0 0; color: var(--muted); font-size: 14px; }
+
+/* Palier débloqué grâce au don */
+.milestone-banner {
+  margin: 0 0 22px;
+  padding: 14px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--peach);
+  border-left: 5px solid var(--orange);
+  font-weight: 600;
+  line-height: 1.4;
+}
 
 .invite-card {
   max-width: 540px;
@@ -769,6 +788,10 @@ button { cursor: pointer; }
 .meta span { display: inline-flex; align-items: center; gap: 8px; }
 .meta svg { width: 17px; height: 17px; color: var(--green); }
 .initiative p { margin: 12px 0 0; color: var(--muted); font-size: 15.5px; }
+.initiative-progress { margin-top: 14px; }
+.initiative-progress .bar { height: 8px; margin-top: 0; background: var(--green-soft); }
+.initiative-progress small { display: block; margin-top: 6px; color: var(--muted); font-size: 13.5px; }
+.initiative-progress strong { color: var(--ink); }
 .round-arrow {
   align-self: end;
   display: grid;
@@ -1080,6 +1103,8 @@ button { cursor: pointer; }
 /* Pages simples (Associations, Contact) */
 .simple-page { padding-top: 40px; max-width: 760px; }
 .simple-page .card { padding: 36px 40px; margin-top: 28px; }
+.contact-direct { margin: 10px 0 0; color: var(--muted); }
+.contact-direct a { color: var(--green); font-weight: 600; }
 
 /* ---------------------------------------------------------
    Responsive

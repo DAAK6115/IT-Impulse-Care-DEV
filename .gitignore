@@ -1,2 +1,12 @@
 Photos_ensemble/
 Photos_Membres_mplx/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+db.sqlite3
+media/
+staticfiles/
+.coverage
+htmlcov/

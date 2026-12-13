@@ -13,6 +13,7 @@
     <div class="container simple-page">
       <h1 class="page-title">Parlons-en.</h1>
       <p class="page-subtitle">Une question, une idée d'initiative ou un partenariat&nbsp;? Écrivez-nous.</p>
+      <p class="contact-direct">Ou directement par email&nbsp;: <a href="mailto:ouicare007@gmail.com">ouicare007@gmail.com</a></p>
       <form class="card" id="contact-form" novalidate>
         <div class="field-row">
           <div class="field">
@@ -28,22 +29,11 @@
           <label for="c-msg">Message</label>
           <textarea class="textarea" id="c-msg" placeholder="Votre message…"></textarea>
         </div>
-        <button class="btn btn-primary btn-block" type="submit" style="margin-top:24px">Envoyer <i data-icon="arrow"></i></button>
+        <button class="btn btn-primary btn-block" type="submit" id="contact-submit" style="margin-top:24px">Envoyer <i data-icon="arrow"></i></button>
       </form>
     </div>
   </main>
 
   <script src="assets/js/main.js"></script>
-  <script>
-    document.getElementById("contact-form").addEventListener("submit", function (e) {
-      e.preventDefault();
-      this.reset();
-      var t = document.createElement("div");
-      t.className = "toast show";
-      t.textContent = "Merci\u00a0! Votre message a bien été préparé.";
-      document.body.appendChild(t);
-      setTimeout(function () { t.remove(); }, 2600);
-    });
-  </script>
 </body>
 </html>

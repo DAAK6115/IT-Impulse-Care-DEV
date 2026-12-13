@@ -1,0 +1,24 @@
+# PostgreSQL local (optionnel). Lancer : docker compose up -d db
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: impulxe
+      POSTGRES_USER: impulxe
+      POSTGRES_PASSWORD: impulxe
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+  api:
+    build: .
+    profiles: ["full"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://impulxe:impulxe@db:5432/impulxe
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+volumes:
+  pgdata:

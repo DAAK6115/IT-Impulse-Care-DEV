@@ -20,6 +20,19 @@
         <!-- Formulaire -->
         <form class="card form-card" id="contribute-form" novalidate>
           <section class="form-section">
+            <h2>Je soutiens l'initiative&nbsp;:</h2>
+            <!-- Remplacé par la liste des campagnes ouvertes (API /campaigns/) -->
+            <div class="choice-grid cols-2" id="campaign-group" role="group" aria-label="Initiative soutenue">
+              <button type="button" class="choice campaign-choice is-selected" data-value="noel-des-demunis-sakassou">
+                <strong>Noël des Démunis</strong><small>Sakassou</small>
+              </button>
+              <button type="button" class="choice campaign-choice" data-value="reussite-scolaire-touzoubo">
+                <strong>Réussite scolaire des élèves</strong><small>Touzoubo</small>
+              </button>
+            </div>
+          </section>
+
+          <section class="form-section">
             <h2>Je contribue en tant que&nbsp;:</h2>
             <div class="choice-grid cols-4" id="profile-group" role="group" aria-label="Type de contributeur">
               <button type="button" class="choice tile is-selected" data-value="particulier">
@@ -101,6 +114,10 @@
               <label class="big" for="material">Décrivez votre don</label>
               <textarea class="textarea" id="material" name="materiel" placeholder="Ex. 20 kits scolaires, une journée de bénévolat, du transport…"></textarea>
             </div>
+            <div class="field" style="margin-top:20px">
+              <label class="big" for="phone">Téléphone <small>(pour organiser la remise du don, si vous ne donnez pas d'email)</small></label>
+              <input class="input" id="phone" name="telephone" type="tel" inputmode="tel" placeholder="Ex. 07 00 00 00 00" autocomplete="tel">
+            </div>
           </section>
 
           <div class="info-box" id="info-box">
@@ -108,7 +125,7 @@
             <span id="amount-info">2 500 FCFA, et même moins, c'est déjà beaucoup. Chaque contribution compte.</span>
           </div>
 
-          <button class="btn btn-primary btn-block" type="submit">Contribuer <i data-icon="arrow"></i></button>
+          <button class="btn btn-primary btn-block" type="submit" id="submit-btn">Contribuer <i data-icon="arrow"></i></button>
 
           <div class="after-note">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.3S10 8 12 8zM12 8c1.5-3 5-3.5 5-1.3S14 8 12 8z"/></svg>
@@ -118,30 +135,31 @@
 
         <!-- Colonne latérale -->
         <aside class="side-col">
-          <div class="progress-card" data-raised="1050000" data-goal="1862000">
+          <!-- Chiffres réels chargés depuis l'API /stats/ (dons confirmés uniquement) -->
+          <div class="progress-card">
             <h3>Ensemble, nous avançons&nbsp;!</h3>
             <div class="progress-top">
               <div>
-                <p class="progress-amount" id="raised">1 050 000<br>FCFA</p>
-                <p class="progress-goal" id="goal">sur 1 862 000 FCFA</p>
+                <p class="progress-amount" id="raised">…<br>FCFA</p>
+                <p class="progress-goal" id="goal">Chargement de la collecte…</p>
               </div>
               <div class="donut">
                 <svg viewBox="0 0 100 100" aria-hidden="true">
                   <circle cx="50" cy="50" r="40" fill="#fff" stroke="#fff" stroke-width="12"/>
                   <circle id="donut-ring" cx="50" cy="50" r="40" fill="none" stroke="#6fbf4e" stroke-width="12" stroke-linecap="round"/>
                 </svg>
-                <span id="pct">56 %</span>
+                <span id="pct">– %</span>
               </div>
             </div>
-            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="56" aria-label="Progression de la collecte"><span id="bar-fill" style="width:0"></span></div>
+            <div class="bar" id="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progression de la collecte"><span id="bar-fill" style="width:0"></span></div>
             <div class="stats">
               <div class="stat">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#6c3fd1" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="6.5" r="2.5"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/><path d="M7 19a5 5 0 0 1 10 0"/></svg>
-                <div><strong>420</strong><small>contributeurs</small></div>
+                <div><strong id="stat-contributors">–</strong><small>contributeurs</small></div>
               </div>
               <div class="stat">
                 <svg viewBox="0 0 24 24" fill="none" stroke="#e0434d" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
-                <div><strong>860</strong><small>nominations</small></div>
+                <div><strong id="stat-nominations">–</strong><small>nominations</small></div>
               </div>
             </div>
           </div>
