@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nos initiatives — OuiCare</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header" data-active="initiatives"></header>
+
+  <main class="page">
+    <div class="container">
+      <div class="initiatives-head">
+        <div class="title-wrap">
+          <i data-sparks></i>
+          <h1 class="page-title">Des initiatives qui font la différence.</h1>
+        </div>
+        <p class="page-subtitle">Découvrez les actions solidaires que nous accompagnons en Côte d'Ivoire.</p>
+      </div>
+
+      <div class="filters" id="filters" role="group" aria-label="Filtrer par catégorie">
+        <button type="button" class="chip is-selected" data-value="toutes">Toutes</button>
+        <button type="button" class="chip" data-value="education">Éducation</button>
+        <button type="button" class="chip" data-value="sante">Santé</button>
+        <button type="button" class="chip" data-value="enfance">Enfance</button>
+        <button type="button" class="chip" data-value="solidarite">Solidarité</button>
+        <button type="button" class="chip" data-value="developpement">Développement local</button>
+      </div>
+
+      <div class="initiative-grid" id="initiative-grid" aria-live="polite"></div>
+
+      <div class="center-cta">
+        <a class="btn btn-outline" href="initiatives.html">Voir toutes les initiatives <i data-icon="arrow"></i></a>
+      </div>
+
+      <!-- Nos causes : une carte par rubrique (filtrées avec les mêmes boutons) -->
+      <section class="causes" aria-labelledby="causes-title">
+        <div class="causes-head">
+          <span class="pill-badge">Nos causes <i data-icon="heart"></i></span>
+          <h2 class="page-title" id="causes-title">Ce que votre geste <span class="underline-orange">rend possible.</span></h2>
+          <p class="page-subtitle">Derrière chaque rubrique, des enfants et des familles que nous voulons aider à grandir dignement.</p>
+        </div>
+
+        <div class="cause-grid" id="cause-grid">
+          <article class="cause" data-cat="education">
+            <figure>
+              <img src="assets/img/causes/education.jpg" alt="Des élèves assis à leurs pupitres dans une salle de classe en Côte d'Ivoire" loading="lazy">
+              <span class="tag">Éducation</span>
+            </figure>
+            <div class="cause-body">
+              <h3>Offrir un cahier, c'est ouvrir une porte.</h3>
+              <p>Fournitures, frais de scolarité, salles de classe rénovées&nbsp;: chaque don aide un enfant à rester à l'école et à croire en son avenir.</p>
+              <small class="credit">Photo&nbsp;: <a href="https://commons.wikimedia.org/wiki/File:Children_in_a_school_in_C%C3%B4te_d%27Ivoire_-_20090420_-_1.jpg" target="_blank" rel="noopener">Clément Bucco-Lechat</a>, CC BY-SA 4.0</small>
+            </div>
+          </article>
+
+          <article class="cause" data-cat="sante">
+            <figure>
+              <img src="assets/img/causes/sante.jpg" alt="Un jeune enfant reçoit une dose de vaccin par voie orale" loading="lazy">
+              <span class="tag">Santé</span>
+            </figure>
+            <div class="cause-body">
+              <h3>Grandir en bonne santé.</h3>
+              <p>Vaccins, soins de base, kits d'hygiène&nbsp;: votre geste protège les plus petits et soulage les familles éloignées des soins.</p>
+              <small class="credit">Photo&nbsp;: <a href="https://commons.wikimedia.org/wiki/File:A_young_child_receives_oral_polio_vaccine_dose_(34692992936).jpg" target="_blank" rel="noopener">CDC Global</a>, CC BY 2.0</small>
+            </div>
+          </article>
+
+          <article class="cause" data-cat="enfance">
+            <figure>
+              <img src="assets/img/causes/enfance.jpg" alt="Un groupe d'enfants devant une case dans un village ivoirien" loading="lazy">
+              <span class="tag">Enfance</span>
+            </figure>
+            <div class="cause-body">
+              <h3>Chaque enfant mérite d'être un enfant.</h3>
+              <p>Jouer, apprendre, rire en sécurité&nbsp;: nous soutenons les initiatives qui rendent aux enfants le droit à l'insouciance.</p>
+              <small class="credit">Photo&nbsp;: <a href="https://commons.wikimedia.org/wiki/File:Enseignant_ivoirien_en_zone_rurale_01.jpg" target="_blank" rel="noopener">African Hope</a>, CC BY-SA 4.0</small>
+            </div>
+          </article>
+
+          <article class="cause" data-cat="solidarite">
+            <figure>
+              <img src="assets/img/causes/solidarite.jpg" alt="Une femme distribue de la nourriture à des enfants du village" loading="lazy">
+              <span class="tag">Solidarité</span>
+            </figure>
+            <div class="cause-body">
+              <h3>Personne ne devrait avoir faim.</h3>
+              <p>Repas partagés, dons de vivres et de vêtements&nbsp;: la solidarité, c'est tendre la main à ceux qui en ont le plus besoin.</p>
+              <small class="credit">Photo&nbsp;: <a href="https://commons.wikimedia.org/wiki/File:Distribution_de_nourriture_aux_enfants_du_village.jpg" target="_blank" rel="noopener">Sid Mbog</a>, CC BY-SA 4.0</small>
+            </div>
+          </article>
+
+          <article class="cause" data-cat="developpement">
+            <figure>
+              <img src="assets/img/causes/developpement.jpg" alt="Des enfants puisent de l'eau à une pompe de village" loading="lazy">
+              <span class="tag">Développement local</span>
+            </figure>
+            <div class="cause-body">
+              <h3>Construire durablement, ensemble.</h3>
+              <p>Points d'eau, petits projets locaux, formation des jeunes&nbsp;: nous aidons les communautés à bâtir elles-mêmes leur avenir.</p>
+              <small class="credit">Photo&nbsp;: <a href="https://commons.wikimedia.org/wiki/File:A_group_of_children_collecting_water_at_a_pipe_well.jpg" target="_blank" rel="noopener">Kwameghana</a>, CC0</small>
+            </div>
+          </article>
+
+        </div>
+        <div class="center-cta">
+          <a class="btn btn-primary" href="contribuer.html">Je soutiens une cause <i data-icon="arrow"></i></a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

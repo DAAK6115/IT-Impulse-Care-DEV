@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Merci pour votre geste&nbsp;! — OuiCare</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header" data-active=""></header>
+
+  <main class="page">
+    <section class="container thanks">
+      <div>
+        <span class="pill-badge">Don reçu <i data-icon="check"></i></span>
+        <h1 class="page-title">Merci pour votre geste&nbsp;!</h1>
+        <p class="thanks-lead">
+          <span id="thanks-amount">Votre don de 2 500 FCFA a bien été reçu.</span>
+          Voici votre carte de remerciement. Téléchargez-la et partagez-la pour donner envie à d'autres de contribuer.
+        </p>
+
+        <strong>Nom affiché sur la carte</strong><br>
+        <div class="segmented" id="name-toggle" role="group" aria-label="Nom affiché sur la carte">
+          <button type="button" class="is-selected" data-value="nom">Mon nom</button>
+          <button type="button" data-value="anonyme">Anonyme</button>
+        </div>
+
+        <div class="thanks-actions">
+          <button type="button" class="btn btn-primary" id="download-png">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg>
+            Télécharger ma carte
+          </button>
+          <button type="button" class="btn btn-outline" id="download-pdf">Télécharger en PDF</button>
+          <button type="button" class="btn btn-outline" id="share">Partager</button>
+        </div>
+        <p class="copy-note">Une copie de la carte est aussi envoyée à l'adresse email indiquée lors du don.</p>
+
+        <div class="invite-card">
+          <h3>Et si vous invitiez quelqu'un à faire le sien&nbsp;?</h3>
+          <a class="btn btn-dark-outline" href="#" data-nominate>Nominer un proche <i data-icon="arrow"></i></a>
+        </div>
+      </div>
+
+      <div class="thanks-card-wrap">
+        <div class="thanks-card" id="thanks-card" aria-label="Carte de remerciement OuiCare">
+          <span class="c-purple"></span>
+          <span class="c-green"></span>
+          <span class="c-orange"></span>
+          <span class="logo" data-logo></span>
+          <div><p class="merci">Merci</p></div>
+          <p class="who" id="card-who">Aminata K.</p>
+          <p class="what" id="card-what">a offert 2 500 FCFA pour soutenir les initiatives solidaires en Côte d'Ivoire.</p>
+          <span class="date" id="card-date">7 décembre 2026</span>
+          <span class="sticker">Chaque geste<br>compte.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Je contribue — OuiCare</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <header class="site-header" data-active=""></header>
+
+  <main class="page">
+    <div class="container">
+      <div class="contribute-head">
+        <h1 class="page-title">La solidarité prend vie grâce à vous.<i data-sparks></i></h1>
+        <p class="page-subtitle">Choisissez votre manière de contribuer et participez à la mobilisation.</p>
+      </div>
+
+      <div class="contribute-layout">
+        <!-- Formulaire -->
+        <form class="card form-card" id="contribute-form" novalidate>
+          <section class="form-section">
+            <h2>Je contribue en tant que&nbsp;:</h2>
+            <div class="choice-grid cols-4" id="profile-group" role="group" aria-label="Type de contributeur">
+              <button type="button" class="choice tile is-selected" data-value="particulier">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+                Particulier
+              </button>
+              <button type="button" class="choice tile" data-value="business">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6M9 15h2M13 21v-3h-2v3"/></svg>
+                Business
+              </button>
+              <button type="button" class="choice tile" data-value="association">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7" r="3"/><circle cx="5" cy="9" r="2.3"/><circle cx="19" cy="9" r="2.3"/><path d="M6.5 20a5.5 5.5 0 0 1 11 0M1.5 18a4 4 0 0 1 5.5-3.6M22.5 18a4 4 0 0 0-5.5-3.6"/></svg>
+                Association
+              </button>
+              <button type="button" class="choice tile" data-value="anonyme">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A9.8 9.8 0 0 1 12 5c5.5 0 9 5.5 9 7a11 11 0 0 1-2.6 3.6M6.4 6.5C4.2 8 3 10.4 3 12c0 1.5 3.5 7 9 7a9.4 9.4 0 0 0 4.4-1.1"/><path d="M9.9 10a3 3 0 0 0 4.2 4.2"/></svg>
+                Anonyme
+              </button>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field-row" id="name-fields">
+              <div class="field">
+                <label for="prenom">Prénom</label>
+                <input class="input" id="prenom" name="prenom" placeholder="Ex. Aminata" autocomplete="given-name">
+              </div>
+              <div class="field">
+                <label for="nom">Nom</label>
+                <input class="input" id="nom" name="nom" placeholder="Ex. Koné" autocomplete="family-name">
+              </div>
+            </div>
+            <div class="field is-hidden" id="org-field">
+              <label for="org-name" id="org-label">Nom de l'entreprise</label>
+              <input class="input" id="org-name" name="organisation" placeholder="Ex. Impulxe" autocomplete="organization">
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="field">
+              <label class="big" for="email">Email <small>(facultatif, pour recevoir votre carte de remerciement)</small></label>
+              <input class="input" id="email" name="email" type="email" placeholder="vous@exemple.com" autocomplete="email">
+            </div>
+          </section>
+
+          <section class="form-section">
+            <h2>Comment souhaitez-vous contribuer&nbsp;?</h2>
+            <div class="choice-grid cols-2" id="type-group" role="group" aria-label="Type de don">
+              <button type="button" class="choice is-selected" data-value="financier">
+                <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.7"/></svg>
+                <svg class="alt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v10M15 9.5c0-1.1-1.3-2-3-2s-3 .9-3 2 1.3 1.7 3 2.2 3 1.1 3 2.3-1.3 2-3 2-3-.9-3-2"/></svg>
+                Don financier
+              </button>
+              <button type="button" class="choice" data-value="materiel">
+                <svg class="check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M8 12.3l2.7 2.7L16 9.7"/></svg>
+                <svg class="alt-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>
+                Don matériel / service
+              </button>
+            </div>
+          </section>
+
+          <section class="form-section" id="amount-section">
+            <h2>Quel montant souhaitez-vous donner&nbsp;?</h2>
+            <div class="choice-grid cols-4" id="amount-group" role="group" aria-label="Montant">
+              <button type="button" class="choice" data-value="500">500 F</button>
+              <button type="button" class="choice" data-value="1000">1 000 F</button>
+              <button type="button" class="choice is-selected" data-value="2500">2 500 F</button>
+              <button type="button" class="choice" data-value="autre">Autre montant</button>
+            </div>
+            <div class="custom-amount is-hidden" id="custom-amount">
+              <label class="sr-only" for="custom-amount-input">Montant personnalisé</label>
+              <input class="input" id="custom-amount-input" type="number" min="100" step="50" inputmode="numeric" placeholder="Saisissez votre montant">
+              <span class="suffix">FCFA</span>
+            </div>
+          </section>
+
+          <section class="form-section is-hidden" id="material-section">
+            <div class="field">
+              <label class="big" for="material">Décrivez votre don</label>
+              <textarea class="textarea" id="material" name="materiel" placeholder="Ex. 20 kits scolaires, une journée de bénévolat, du transport…"></textarea>
+            </div>
+          </section>
+
+          <div class="info-box" id="info-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v6M12 7.5v.01"/></svg>
+            <span id="amount-info">2 500 FCFA, et même moins, c'est déjà beaucoup. Chaque contribution compte.</span>
+          </div>
+
+          <button class="btn btn-primary btn-block" type="submit">Contribuer <i data-icon="arrow"></i></button>
+
+          <div class="after-note">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8M12 8v12M12 8c-1.5-3-5-3.5-5-1.3S10 8 12 8zM12 8c1.5-3 5-3.5 5-1.3S14 8 12 8z"/></svg>
+            Juste après votre don, vous recevez une carte de remerciement à télécharger.
+          </div>
+        </form>
+
+        <!-- Colonne latérale -->
+        <aside class="side-col">
+          <div class="progress-card" data-raised="1050000" data-goal="1862000">
+            <h3>Ensemble, nous avançons&nbsp;!</h3>
+            <div class="progress-top">
+              <div>
+                <p class="progress-amount" id="raised">1 050 000<br>FCFA</p>
+                <p class="progress-goal" id="goal">sur 1 862 000 FCFA</p>
+              </div>
+              <div class="donut">
+                <svg viewBox="0 0 100 100" aria-hidden="true">
+                  <circle cx="50" cy="50" r="40" fill="#fff" stroke="#fff" stroke-width="12"/>
+                  <circle id="donut-ring" cx="50" cy="50" r="40" fill="none" stroke="#6fbf4e" stroke-width="12" stroke-linecap="round"/>
+                </svg>
+                <span id="pct">56 %</span>
+              </div>
+            </div>
+            <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="56" aria-label="Progression de la collecte"><span id="bar-fill" style="width:0"></span></div>
+            <div class="stats">
+              <div class="stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#6c3fd1" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="6.5" r="2.5"/><circle cx="5" cy="9" r="2"/><circle cx="19" cy="9" r="2"/><path d="M7 19a5 5 0 0 1 10 0"/></svg>
+                <div><strong>420</strong><small>contributeurs</small></div>
+              </div>
+              <div class="stat">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#e0434d" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                <div><strong>860</strong><small>nominations</small></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="nominate-card">
+            <div class="row">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h3l6 4V6L6 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/></svg>
+              <div>
+                <h3>Vous avez fait votre geste&nbsp;?</h3>
+                <p>Et si vous invitiez quelqu'un à faire le sien&nbsp;?</p>
+              </div>
+            </div>
+            <a class="btn btn-dark-outline" href="#" data-nominate>Nominer un proche <i data-icon="arrow"></i></a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
