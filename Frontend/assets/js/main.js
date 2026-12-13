@@ -100,13 +100,15 @@
   }
 
   /* ---------- API du backend (Django, /api/v1/) ----------
-     Par défaut : même adresse que le site (le backend sert le dossier Frontend/).
-     Page ouverte depuis un autre serveur local (Live Server…) : backend de dev sur le port 8000.
+     Par défaut : même adresse que le site (le backend sert le dossier Frontend/, quel que soit son port).
+     Page ouverte depuis un serveur de fichiers local (Live Server 5500, npx serve 3000, Vite 5173) :
+     backend de dev sur http://localhost:8000.
      Pour un autre backend : <script>window.OUICARE_API_BASE = "https://…/api/v1"</script> avant main.js. */
+  const STATIC_DEV_PORTS = ["5500", "5501", "3000", "5173"];
   const API_BASE = (() => {
     if (window.OUICARE_API_BASE) return String(window.OUICARE_API_BASE).replace(/\/+$/, "");
     const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    if (location.protocol === "file:" || (local && location.port !== "8000")) return "http://localhost:8000/api/v1";
+    if (location.protocol === "file:" || (local && STATIC_DEV_PORTS.includes(location.port))) return "http://localhost:8000/api/v1";
     return "/api/v1";
   })();
 
